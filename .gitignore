@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Data is rebuilt by the pipeline, not redistributed. Keep the folders only.
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+
+# predictions/ and reports/ are deliberately NOT ignored: the git history of
+# predictions/ is the evidence that forecasts were made before first pitch.
