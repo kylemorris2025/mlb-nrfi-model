@@ -1,0 +1,3 @@
+# The live log is compared byte for byte with its history, so git must never
+# convert its line endings (as it can on Windows).
+predictions/*.csv -text

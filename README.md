@@ -191,8 +191,15 @@ performance after fees. No historical odds will be simulated or invented._
 
 ## Live predictions
 
-_TODO in step 8. Forecasts will be timestamped, committed before first pitch, and
-never edited afterward._
+No live predictions have been made yet. The log's format and rules are fixed in
+advance in [predictions/SCHEMA.md](predictions/SCHEMA.md). The log is append-only,
+and this command checks it against every version ever committed:
+
+```bash
+python -m nrfi.live_log
+```
+
+_TODO in step 8: the daily script that makes the predictions, and results._
 
 ## Setup
 

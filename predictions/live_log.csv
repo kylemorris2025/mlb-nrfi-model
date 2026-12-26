@@ -1,0 +1,1 @@
+game_pk,game_date,prediction_timestamp_utc,scheduled_start_utc,model_version,git_commit,probability,probable_away_starter_id,probable_home_starter_id,lineup_posted,market_name,market_price,market_timestamp_utc
