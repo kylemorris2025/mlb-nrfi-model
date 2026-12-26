@@ -130,6 +130,30 @@ later, so they were not played under the conditions known before first pitch.
 
 A forecast of exactly 0 or 1 raises an error instead of being clipped.
 
+### Development and lockbox seasons
+
+| Seasons | Use |
+| --- | --- |
+| 2018 to 2020 | History only, never scored |
+| 2021 to 2024 | Development: scored as often as needed |
+| 2025 and 2026 | Lockbox: scored once, at the very end |
+
+Choosing between models by their development scores makes those scores flattering,
+so the final estimate comes from seasons that influenced no choice.
+
+```bash
+python -m nrfi.lockbox nrfi.baselines:starting_pitchers
+```
+
+This records the scores, commit and time in `reports/lockbox_log.json`, then
+refuses to run again. `--force` overrides that, and the log shows it was used. The
+script also refuses to run with uncommitted changes, so the logged commit is the
+code that was scored. Deleting the log would defeat this, but the deletion would
+show in the git history.
+
+The lockbox has not been opened. Its seasons are not perfectly unseen: their
+overall NRFI rates are in the data report, which was made before this rule.
+
 ### No leakage in evaluation
 
 _The evaluation loop itself is not written yet. This is the rule it must follow._

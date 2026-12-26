@@ -1,23 +1,26 @@
-"""Print walk-forward scores for the baselines.
+"""Print walk-forward scores for the baselines on the development seasons.
+
+The lockbox seasons are removed before anything is computed. They are scored only
+by ``nrfi.lockbox``.
 
 Usage:
     python -m nrfi.score_baselines
 """
 
-from nrfi import baselines, dataset, metrics, split
+from nrfi import baselines, config, dataset, metrics, split
 
 
 def main() -> int:
-    """Score both baselines on ``split.TEST_SEASONS`` and compare them."""
-    if not split.TEST_SEASONS:
-        print("Set TEST_SEASONS in src/nrfi/split.py first.")
-        return 1
+    """Score both baselines on the development seasons and compare them."""
     games = dataset.load_games()
+    games = games[~games["season"].isin(config.LOCKBOX_SEASONS)]
     results = {}
     try:
         for predict in (baselines.league_average, baselines.starting_pitchers):
             name = predict.__name__
-            results[name] = split.walk_forward(games, predict, split.TEST_SEASONS)
+            results[name] = split.walk_forward(
+                games, predict, config.DEVELOPMENT_SEASONS
+            )
             table = metrics.score_by_season(results[name])
             print(f"\n{name}\n{table.round(4).to_string()}")
     except NotImplementedError as error:
