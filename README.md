@@ -118,6 +118,17 @@ Five of the 20,335 games are dropped, leaving 20,330: two with no label, and thr
 whose first inning was suspended partway. Those three resumed 15 hours to 142 days
 later, so they were not played under the conditions known before first pitch.
 
+### Half-inning table
+
+`dataset.half_innings` splits each game into its two first-inning turns at bat: the
+away team against the home starter, and the home team against the away starter. Each
+row has the starter, the park, the first four batters and whether the team was held
+scoreless. A game is NRFI exactly when both rows are scoreless.
+
+The table describes games and contains no features. Tests rebuild it with every
+outcome deleted, and with every other game deleted, and require the pre-game columns
+to stay the same.
+
 ### Scoring
 
 - **Log loss** is the main score. It punishes confident mistakes heavily.
