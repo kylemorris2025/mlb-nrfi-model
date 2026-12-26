@@ -20,6 +20,9 @@ OUTCOME_COLUMNS = (
 """Columns of ``games`` that are not known until a game is under way or over."""
 
 
+OBSERVED_PREFIX = "observed_"
+"""Marks columns measured at the game, such as weather. Not usable as features."""
+
 HALF_INNING_OUTCOMES = ("completed_date", "scoreless")
 """Columns of ``half_innings`` that are not known before first pitch."""
 
@@ -40,11 +43,15 @@ def load_games(path: Path | None = None) -> pd.DataFrame:
     Two kinds of game are dropped: those with no label, and those whose first
     inning was suspended partway, because it was not played under the conditions
     known before first pitch.
+
+    Observed weather is left out, so that no feature can be built from it. It
+    remains in the file on disk.
     """
     path = _require(path or config.PROCESSED_DIR / "games.csv.gz")
     games = pd.read_csv(path, parse_dates=["date", "completed_date"])
     usable = games["nrfi"].notna() & ~games["first_inning_interrupted"]
-    games = games[usable].sort_values(["date", "game_pk"], ignore_index=True)
+    games = games.loc[usable, ~games.columns.str.startswith(OBSERVED_PREFIX)]
+    games = games.sort_values(["date", "game_pk"], ignore_index=True)
     integers = ["nrfi", "away_first_inning_runs", "home_first_inning_runs"]
     return games.astype({column: int for column in integers})
 

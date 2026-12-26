@@ -129,6 +129,18 @@ The table describes games and contains no features. Tests rebuild it with every
 outcome deleted, and with every other game deleted, and require the pre-game columns
 to stay the same.
 
+### Feature policy
+
+- **Observed weather is excluded from the first model.** The historical data holds
+  what was measured at the park, which nobody knew before the game. Using it would
+  make the backtest look better than a live forecast could be.
+- **Any weather feature must come from a logged forecast**, saved with a timestamp
+  before first pitch. No such log exists yet, so weather cannot be backtested until
+  one has been collected.
+- **How it is enforced:** `dataset.load_games` leaves out every `observed_*` column.
+  `feature_policy.assert_allowed` also rejects those names, and outcome columns, in
+  a model's feature list.
+
 ### Scoring
 
 - **Log loss** is the main score. It punishes confident mistakes heavily.
