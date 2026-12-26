@@ -1,10 +1,14 @@
 """Score one predictor on the lockbox seasons, once.
 
 Usage:
-    python -m nrfi.lockbox nrfi.baselines:starting_pitchers
+    python -m nrfi.lockbox my_module:my_predictor
+    python -m nrfi.lockbox my_module:my_predictor --baseline nrfi.baselines:league_average
     python -m nrfi.lockbox my_module:my_predictor --force
 
-The predictor is named ``module:function`` and follows ``split.Predictor``.
+Predictors are named ``module:function`` and follow ``split.Predictor``.
+
+A claim to beat a baseline needs both scored on the same games. ``--baseline``
+does that within the single run, and logs the paired difference in log loss.
 
 The first run is the honest one. Any later run needs ``--force``, and the log
 records that it was used. Scores are written to the log before they are printed,
@@ -78,18 +82,40 @@ def read_log(path: Path) -> list[dict]:
     return runs
 
 
-def _score(predictor: split.Predictor) -> pd.DataFrame:
-    """Return lockbox scores by season, after checking every game was forecast."""
-    games = dataset.load_games()
+def _forecast(games: pd.DataFrame, predictor: split.Predictor) -> pd.DataFrame:
+    """Return lockbox forecasts, after checking every game has exactly one."""
     predictions = split.walk_forward(games, predictor, config.LOCKBOX_SEASONS)
     expected = games.loc[games["season"].isin(config.LOCKBOX_SEASONS), "game_pk"]
     if sorted(predictions["game_pk"]) != sorted(expected):
         raise LockboxError("the forecasts do not cover each lockbox game exactly once")
-    return metrics.score_by_season(predictions)
+    return predictions
 
 
-def open_lockbox(name: str, force: bool = False) -> pd.DataFrame:
-    """Score predictor ``name``, append the run to the log, and return the scores.
+def _scores_for_log(predictions: pd.DataFrame) -> dict:
+    """Return scores by season as plain numbers that JSON can hold."""
+    scores = metrics.score_by_season(predictions)
+    return json.loads(scores.to_json(orient="index", double_precision=6))
+
+
+def _compare(predictions: pd.DataFrame, reference: pd.DataFrame) -> dict:
+    """Return the paired log loss difference. Negative favors the predictor."""
+    paired = predictions.merge(
+        reference[["game_pk", "probability"]],
+        on="game_pk",
+        suffixes=("", "_baseline"),
+        validate="one_to_one",
+    )
+    mean, error = metrics.paired_log_loss_difference(
+        paired["nrfi"], paired["probability"], paired["probability_baseline"]
+    )
+    return {"mean": round(mean, 6), "standard_error": round(error, 6)}
+
+
+def open_lockbox(name: str, baseline: str | None = None, force: bool = False) -> dict:
+    """Score predictor ``name``, append the run to the log, and return the entry.
+
+    If ``baseline`` is given it is scored on the same games in the same run.
+    Nothing is logged unless both succeed.
 
     Raises:
         LockboxError: if the lockbox was opened before and ``force`` is False, if
@@ -101,25 +127,40 @@ def open_lockbox(name: str, force: bool = False) -> pd.DataFrame:
             f"already opened on {runs[0]['timestamp_utc']} for "
             f"{runs[0]['predictor']}. Use --force to run again; it will be logged"
         )
+    if name == baseline:
+        raise LockboxError("the predictor and the baseline are the same function")
     commit = clean_commit(config.PROJECT_ROOT)
-    scores = _score(load_predictor(name))
-    runs.append(
-        {
-            "run": len(runs) + 1,
-            "forced": force,
-            "predictor": name,
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "git_commit": commit,
-            "seasons": list(config.LOCKBOX_SEASONS),
-            "scores": json.loads(scores.to_json(orient="index", double_precision=6)),
-        }
-    )
+    predictor = load_predictor(name)
+    reference = load_predictor(baseline) if baseline else None
+
+    games = dataset.load_games()
+    predictions = _forecast(games, predictor)
+    run = {
+        "run": len(runs) + 1,
+        "forced": force,
+        "predictor": name,
+        "baseline": baseline,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": commit,
+        "seasons": list(config.LOCKBOX_SEASONS),
+        "scores": _scores_for_log(predictions),
+    }
+    if reference:
+        reference_predictions = _forecast(games, reference)
+        run["baseline_scores"] = _scores_for_log(reference_predictions)
+        run["log_loss_minus_baseline"] = _compare(predictions, reference_predictions)
+    runs.append(run)
     # Write beside the log and rename, so a crash cannot destroy earlier runs.
     config.LOCKBOX_LOG.parent.mkdir(parents=True, exist_ok=True)
     temporary = config.LOCKBOX_LOG.with_suffix(".tmp")
     temporary.write_text(json.dumps(runs, indent=2) + "\n")
     os.replace(temporary, config.LOCKBOX_LOG)
-    return scores
+    return run
+
+
+def _print_scores(name: str, scores: dict) -> None:
+    table = pd.DataFrame.from_dict(scores, orient="index")
+    print(f"\n{name}\n{table.round(4).to_string()}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -127,15 +168,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Score the lockbox seasons once.")
     parser.add_argument("predictor", help="module:function")
     parser.add_argument(
+        "--baseline", help="module:function to score on the same games and compare"
+    )
+    parser.add_argument(
         "--force", action="store_true", help="run again; recorded in the log"
     )
     arguments = parser.parse_args(argv)
     try:
-        scores = open_lockbox(arguments.predictor, arguments.force)
+        run = open_lockbox(arguments.predictor, arguments.baseline, arguments.force)
     except (LockboxError, NotImplementedError) as error:
         print(f"Lockbox not opened: {error}")
         return 1
-    print(scores.round(4).to_string())
+    _print_scores(run["predictor"], run["scores"])
+    if run["baseline"]:
+        _print_scores(run["baseline"], run["baseline_scores"])
+        difference = run["log_loss_minus_baseline"]
+        print(
+            f"\nLog loss, predictor minus baseline: {difference['mean']:+.5f} "
+            f"(standard error {difference['standard_error']:.5f})"
+        )
+        print("Negative favors the predictor.")
     print(f"\nLogged to {config.LOCKBOX_LOG}. Commit that file now.")
     return 0
 

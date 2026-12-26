@@ -1,6 +1,7 @@
 """Tests that the lockbox seasons stay apart and are scored only once."""
 
 import json
+import math
 import subprocess
 
 import pandas as pd
@@ -9,6 +10,7 @@ import pytest
 from nrfi import baselines, config, dataset, lockbox, score_baselines, split
 
 PREDICTOR = "nrfi.baselines:league_average"
+BASELINE = "nrfi.baselines:starting_pitchers"
 
 
 @pytest.fixture
@@ -79,10 +81,54 @@ def test_first_run_is_logged(log, calls):
     assert calls[0][1] == config.LOCKBOX_SEASONS
 
 
+def test_run_without_a_baseline_says_so_in_the_log(log):
+    run = lockbox.open_lockbox(PREDICTOR)
+    assert run["baseline"] is None
+    assert "log_loss_minus_baseline" not in run
+
+
+def test_baseline_is_scored_on_the_same_games_in_one_run(log, monkeypatch, capsys):
+    # The predictor leans the right way on every game; the baseline sits at 50%.
+    def fake(games, predict, seasons):
+        chosen = games[games["season"].isin(seasons)]
+        if predict is baselines.league_average:
+            return chosen.assign(probability=chosen["nrfi"].map({1: 0.6, 0: 0.4}))
+        return chosen.assign(probability=0.5)[::-1]  # Row order must not matter.
+
+    monkeypatch.setattr(split, "walk_forward", fake)
+    assert lockbox.main([PREDICTOR, "--baseline", BASELINE]) == 0
+    (run,) = json.loads(log.read_text())
+    assert (run["predictor"], run["baseline"]) == (PREDICTOR, BASELINE)
+    assert run["scores"]["All"]["log_loss"] == pytest.approx(-math.log(0.6), abs=1e-6)
+    assert run["baseline_scores"]["All"]["brier"] == 0.25
+    difference = run["log_loss_minus_baseline"]
+    assert difference["mean"] == pytest.approx(math.log(0.5 / 0.6), abs=1e-6)
+    assert difference["standard_error"] == 0  # Every game improves equally.
+    assert "Negative favors the predictor" in capsys.readouterr().out
+
+
+def test_failing_baseline_logs_and_shows_nothing(log, monkeypatch, capsys):
+    def fake(games, predict, seasons):
+        if predict is baselines.starting_pitchers:
+            raise NotImplementedError("TODO")
+        return games[games["season"].isin(seasons)].assign(probability=0.5)
+
+    monkeypatch.setattr(split, "walk_forward", fake)
+    assert lockbox.main([PREDICTOR, "--baseline", BASELINE]) == 1
+    assert not log.exists()
+    assert "log_loss" not in capsys.readouterr().out
+
+
+def test_predictor_cannot_be_its_own_baseline(log):
+    with pytest.raises(lockbox.LockboxError, match="same function"):
+        lockbox.open_lockbox(PREDICTOR, baseline=PREDICTOR)
+    assert not log.exists()
+
+
 def test_second_run_is_refused_even_for_another_predictor(log, calls, capsys):
     lockbox.main([PREDICTOR])
     before = log.read_text()
-    assert lockbox.main(["nrfi.baselines:starting_pitchers"]) == 1
+    assert lockbox.main([BASELINE]) == 1
     assert "already opened" in capsys.readouterr().out
     assert log.read_text() == before
     assert len(calls) == 1  # Refused before any forecast was made.

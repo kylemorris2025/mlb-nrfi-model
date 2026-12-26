@@ -142,10 +142,14 @@ Choosing between models by their development scores makes those scores flatterin
 so the final estimate comes from seasons that influenced no choice.
 
 ```bash
-python -m nrfi.lockbox nrfi.baselines:starting_pitchers
+python -m nrfi.lockbox my_module:my_model --baseline nrfi.baselines:starting_pitchers
 ```
 
-This records the scores, commit and time in `reports/lockbox_log.json`, then
+`--baseline` scores a second forecaster on the same games in the same run and
+reports the paired difference in log loss, so a claim to beat the baseline does not
+need a second look.
+
+The run records the scores, commit and time in `reports/lockbox_log.json`, then
 refuses to run again. `--force` overrides that, and the log shows it was used. The
 script also refuses to run with uncommitted changes, so the logged commit is the
 code that was scored. Deleting the log would defeat this, but the deletion would
