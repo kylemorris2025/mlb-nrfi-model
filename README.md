@@ -11,7 +11,7 @@ and sections marked _TODO_ are unwritten.
 | --- | --- |
 | 1. Repository setup | Done |
 | 2. Data pipeline and validation | Done |
-| 3. Baselines | Not started |
+| 3. Baselines | In progress: scoring done, baselines not written |
 | 4. Features | Not started |
 | 5. Model | Not started |
 | 6. Walk-forward backtest | Not started |
@@ -36,7 +36,8 @@ Every feature must be knowable before first pitch. Statistics may use only games
 from **earlier calendar dates**. This is stricter than necessary for the second
 game of a doubleheader, but simple to state and to test.
 
-_TODO in step 4: describe the automated test that enforces this._
+See [No leakage in evaluation](#no-leakage-in-evaluation) for the automated test.
+Features will get their own test in step 4.
 
 ## Data
 
@@ -111,8 +112,38 @@ Missing values are counted in the report and never filled in.
 
 ## Method
 
-_TODO in steps 3 to 6: baselines, features, model choice, and walk-forward
-validation by season (never random splits)._
+### Games used
+
+Five of the 20,335 games are dropped, leaving 20,330: two with no label, and three
+whose first inning was suspended partway. Those three resumed 15 hours to 142 days
+later, so they were not played under the conditions known before first pitch.
+
+### Scoring
+
+- **Log loss** is the main score. It punishes confident mistakes heavily.
+- **Brier score** is the mean squared error. It is bounded, so a few games cannot
+  dominate it.
+- **Reference point:** always forecasting 50% scores 0.6931 and 0.25.
+- **Comparisons are paired by game** and reported with a standard error. A
+  difference within about two standard errors of zero is not treated as an
+  improvement.
+
+A forecast of exactly 0 or 1 raises an error instead of being clipped.
+
+### No leakage in evaluation
+
+_The evaluation loop itself is not written yet. This is the rule it must follow._
+
+Forecasts are made one date at a time. The forecaster receives only games
+completed before that date, and the upcoming games arrive without outcome
+columns. `tests/test_split.py` checks this with a stand-in forecaster that inspects
+everything it is given. It also confirms that the checks reject functions that
+leak same-day games, suspended games, the rest of the season, or the label.
+
+_TODO: baseline definitions and results._
+
+_TODO in steps 4 to 6: features, model choice, and walk-forward validation by
+season (never random splits)._
 
 ## Market comparison
 
