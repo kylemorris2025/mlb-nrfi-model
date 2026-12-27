@@ -11,7 +11,7 @@ python -m nrfi.live_log
 
 ## Columns
 
-One row is one forecast. Only the three market fields may be empty.
+One row is one forecast. Only the four market fields may be empty.
 
 | Column | Format | Meaning |
 | --- | --- | --- |
@@ -27,7 +27,8 @@ One row is one forecast. Only the three market fields may be empty.
 | `lineup_posted` | `true` or `false` | Whether both lineups were public at the time |
 | `market_name` | text or empty | Exact market the price came from |
 | `market_price` | decimal or empty | Dollars to buy a contract paying $1 if NRFI |
-| `market_timestamp_utc` | time or empty | When that price was seen |
+| `market_fee_multiplier` | decimal or empty | Fee multiplier in force for that market at that time |
+| `market_timestamp_utc` | time or empty | When the price and multiplier were seen |
 
 The starters and lineup flag are what was known **then**. They are not corrected
 after a late scratch, because historical data cannot show this gap and the live log
@@ -37,6 +38,13 @@ is the only place it can be measured.
 bought, not the midpoint or the last trade. On Kalshi's `KXMLBRFI` markets YES means a
 run scores, so record the **NO ask**, not the YES price. If a source quotes something
 else, leave the market fields empty instead of converting it.
+
+`market_fee_multiplier` scales the exchange's standard fee, so 1 is the full fee, 0.5
+is half and 0 is free. On Kalshi, use the event's `fee_multiplier_override` if it has
+one, otherwise the series' `fee_multiplier`. It is recorded because Kalshi has changed
+it before, and the old value may not be available later. The fee type for these
+markets was `quadratic` when this was written; if that changes, say so in the commit
+message. See [the market research note](../reports/market_research.md#fees).
 
 ## Rules
 

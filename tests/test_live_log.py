@@ -21,11 +21,13 @@ VALID = {
     "lineup_posted": "true",
     "market_name": "",
     "market_price": "",
+    "market_fee_multiplier": "",
     "market_timestamp_utc": "",
 }
 MARKET = {
     "market_name": "Test market",
     "market_price": "0.52",
+    "market_fee_multiplier": "1",
     "market_timestamp_utc": "2027-04-01T15:59:00Z",
 }
 
@@ -97,6 +99,20 @@ def test_nothing_is_logged_at_or_after_the_start(column, time):
 def test_malformed_values_are_rejected(change, message):
     problems = live_log.content_problems(_log(change), NOW)
     assert any(message in problem for problem in problems)
+
+
+@pytest.mark.parametrize("value", ["0", "0.5", "1", "1.0", "2"])
+def test_fee_multiplier_accepts_plain_decimals(value):
+    row = {**MARKET, "market_fee_multiplier": value}
+    assert live_log.content_problems(_log(row), NOW) == []
+
+
+@pytest.mark.parametrize("value", ["-1", "nan", "50%", "1e0", ".5"])
+def test_bad_fee_multiplier_is_rejected(value):
+    problems = live_log.content_problems(
+        _log({**MARKET, "market_fee_multiplier": value}), NOW
+    )
+    assert any("zero or more" in problem for problem in problems)
 
 
 def test_future_prediction_is_rejected():

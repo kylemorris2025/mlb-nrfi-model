@@ -35,9 +35,15 @@ COLUMNS = (
     "lineup_posted",
     "market_name",
     "market_price",
+    "market_fee_multiplier",
     "market_timestamp_utc",
 )
-MARKET_COLUMNS = ("market_name", "market_price", "market_timestamp_utc")
+MARKET_COLUMNS = (
+    "market_name",
+    "market_price",
+    "market_fee_multiplier",
+    "market_timestamp_utc",
+)
 
 
 def _parse_id(text: str) -> int:
@@ -61,6 +67,13 @@ def _parse_time(text: str) -> datetime:
 def _parse_fraction(text: str) -> float:
     if not re.fullmatch(r"[0-9]*\.?[0-9]+", text) or not 0 < float(text) < 1:
         raise ValueError("must be a plain decimal strictly between 0 and 1")
+    return float(text)
+
+
+def _parse_multiplier(text: str) -> float:
+    # Zero is allowed: it means trading was free.
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", text):
+        raise ValueError("must be a plain decimal, zero or more")
     return float(text)
 
 
@@ -95,6 +108,7 @@ PARSERS = {
     "lineup_posted": _parse_bool,
     "market_name": _parse_name,
     "market_price": _parse_fraction,
+    "market_fee_multiplier": _parse_multiplier,
     "market_timestamp_utc": _parse_time,
 }
 
