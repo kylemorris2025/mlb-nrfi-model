@@ -1,5 +1,7 @@
 # NRFI: forecasting scoreless first innings in MLB
 
+[![tests](https://github.com/kylemorris2025/mlb-nrfi-model/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/kylemorris2025/mlb-nrfi-model/actions/workflows/tests.yml)
+
 Estimates the probability that **neither team scores in the first inning**
 (NRFI) of an MLB game, using only information available before first pitch, and
 tests whether those probabilities beat simple baselines and market prices.
@@ -229,6 +231,9 @@ pip install -r requirements.txt
 pip install -e .
 pytest
 ```
+
+GitHub runs the same tests on Python 3.12 and 3.13 for every push and pull request.
+They use small made-up games, so they need neither the dataset nor the network.
 
 ## Layout
 
