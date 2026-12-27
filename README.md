@@ -15,7 +15,7 @@ and sections marked _TODO_ are unwritten.
 | 4. Features | Not started |
 | 5. Model | Not started |
 | 6. Walk-forward backtest | Not started |
-| 7. Market comparison after fees | Not started |
+| 7. Market comparison after fees | Research done, comparison not started |
 | 8. Live tracking | Not started |
 
 ## Results
@@ -198,8 +198,13 @@ season (never random splits)._
 
 ## Market comparison
 
-_TODO in step 7: whether a relevant market exists, the source of any prices, and
-performance after fees. No historical odds will be simulated or invented._
+Kalshi lists a first-inning market for MLB games, and its public API has price
+history from October 2025. That covers none of the development seasons, so any
+comparison is limited to 2026, a lockbox season, and to live predictions. Details,
+fees and sources are in [the market research note](reports/market_research.md).
+
+_TODO in step 7: performance after fees. No historical odds will be simulated or
+invented._
 
 ## Live predictions
 

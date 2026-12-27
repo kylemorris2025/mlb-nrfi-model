@@ -34,8 +34,9 @@ after a late scratch, because historical data cannot show this gap and the live 
 is the only place it can be measured.
 
 `market_price` is the price before fees at which the contract could actually be
-bought, not the midpoint or the last trade. If a source quotes something else,
-leave the market fields empty instead of converting it.
+bought, not the midpoint or the last trade. On Kalshi's `KXMLBRFI` markets YES means a
+run scores, so record the **NO ask**, not the YES price. If a source quotes something
+else, leave the market fields empty instead of converting it.
 
 ## Rules
 
