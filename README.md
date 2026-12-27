@@ -1,24 +1,27 @@
 # NRFI: forecasting scoreless first innings in MLB
 
+This project forecasts how likely it is that neither team scores in the first inning of a baseball game.
+The goal is to find out whether such forecasts can beat simple guesses and real market prices, and to say so plainly if they cannot.
+
 [![tests](https://github.com/kylemorris2025/mlb-nrfi-model/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/kylemorris2025/mlb-nrfi-model/actions/workflows/tests.yml)
 
-Estimates the probability that **neither team scores in the first inning**
-(NRFI) of an MLB game, using only information available before first pitch, and
-tests whether those probabilities beat simple baselines and market prices.
+A game with no run in the first inning is called NRFI. Forecasts use only information
+available before first pitch.
 
-**Status: in progress.** The dataset is built. There are no modeling results yet,
-and sections marked _TODO_ are unwritten.
+**Status: in progress.** The data, scoring and safeguards are built. The baselines
+and model are not written yet, so there are no results. Sections marked _TODO_ are
+unwritten.
 
 | Step | State |
 | --- | --- |
 | 1. Repository setup | Done |
 | 2. Data pipeline and validation | Done |
-| 3. Baselines | In progress: scoring done, baselines not written |
-| 4. Features | Not started |
+| 3. Baselines | Scoring and leakage tests done; evaluation loop and baselines not written |
+| 4. Features | Feature policy and half-inning table done; no features written |
 | 5. Model | Not started |
-| 6. Walk-forward backtest | Not started |
-| 7. Market comparison after fees | Research done, comparison not started |
-| 8. Live tracking | Not started |
+| 6. Walk-forward backtest | Seasons and lockbox set up; not run |
+| 7. Market comparison after fees | Market research done; comparison not started |
+| 8. Live tracking | Log format and validator done; no predictions made |
 
 ## Results
 
@@ -238,14 +241,42 @@ They use small made-up games, so they need neither the dataset nor the network.
 ## Layout
 
 ```
-src/nrfi/         package code (config.py holds the seed and paths)
-tests/            pytest tests
-data/raw/         cached API responses, not in git
-data/processed/   tables rebuilt from raw data, not in git
-predictions/      live forecasts, committed and append-only
-reports/figures/  plots
+src/nrfi/
+  pipeline.py         pulls, checks and saves the data (uses mlb_api, tables, validate)
+  dataset.py          loads the data for modeling, including the half-inning table
+  metrics.py          log loss, Brier score and paired comparisons
+  split.py            walk-forward evaluation (not written yet)
+  baselines.py        league average and starting pitchers (not written yet)
+  score_baselines.py  scores the baselines on the development seasons
+  lockbox.py          scores the lockbox seasons once
+  feature_policy.py   rejects forbidden feature columns
+  live_log.py         validates the live prediction log
+  config.py           random seed, file paths and season lists
+tests/                pytest tests
+data/                 cached responses and rebuilt tables, not in git
+predictions/          live prediction log and its rules
+reports/              data report, market research and figures
 ```
 
 ## Limitations
 
-_TODO: fill in as they are found._
+- **The backtest knows slightly more than a live forecast would.** Historical
+  starters and lineups are the ones who played, not the ones announced beforehand.
+  Late scratches cannot be seen, so their effect can only be measured live.
+- **2020 was a short season**, with 898 games instead of about 2,430. It is used only
+  as history, and early forecasts for 2021 have less recent data behind them.
+- **The NRFI rate drifts.** By season it ranged from 47.3% in 2019 to 53.3% in 2024,
+  more than chance alone would explain (chi-square test, p = 0.007). A forecast based
+  on past seasons can be off by a few points before any modeling error.
+- **There is little data per pitcher.** In each full season from 2018 to 2024,
+  about half of all starters made fewer than 10 starts. Even after 30 starts, a scoreless-inning rate near 70% has a
+  standard error of about 8 points.
+- **There are no historical odds for the development seasons.** Free prices were
+  found only from October 2025 onward, which means a single regular season, 2026,
+  and it is in the lockbox. No free archive of sportsbook odds was found.
+- **The lockbox is not perfectly unseen.** The overall NRFI rates of 2025 and 2026
+  were published in the data report before those seasons were set aside.
+- **Weather is not used**, because only observed weather is available for past games.
+- **Standard errors treat games as independent**, which is an approximation.
+- **The data comes from one source.** Labels were checked against that source's own
+  play-by-play for 300 random games and all matched, but not against another provider.
