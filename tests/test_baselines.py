@@ -68,3 +68,37 @@ def test_unknown_starters_are_near_the_league_rate(history):
     result = _run(baselines.starting_pitchers, history, _upcoming((998, 999)))
     rate = dataset.starter_first_innings(history)["scoreless"].mean()
     assert result.iloc[0] == pytest.approx(rate**2, abs=0.10)
+
+
+def test_a_short_record_moves_the_forecast_less_than_a_long_one(history):
+    """One scoreless start should count for less than twenty."""
+    template = history.iloc[[0]].assign(
+        date=DAY - pd.Timedelta(days=5),
+        completed_date=DAY - pd.Timedelta(days=5),
+        away_first_inning_runs=0,
+        home_first_inning_runs=0,
+        nrfi=1,
+        away_starter_id=3,
+    )
+    extra = pd.concat(
+        [template.assign(home_starter_id=901)]
+        + [template.assign(home_starter_id=902)] * 20,
+        ignore_index=True,
+    )
+    extra["game_pk"] = range(10_000, 10_000 + len(extra))
+    longer = pd.concat([history, extra], ignore_index=True)
+    unknown, one_start, many_starts = _run(
+        baselines.starting_pitchers, longer, _upcoming((999, 3), (901, 3), (902, 3))
+    )
+    assert unknown < one_start < many_starts
+
+
+def test_league_average_ignores_games_older_than_a_year(history):
+    old = history.assign(date=DAY - pd.Timedelta(days=800), nrfi=1)
+    old["game_pk"] += 10_000
+    combined = pd.concat([old, history], ignore_index=True)
+    upcoming = _upcoming((1, 2))
+    assert (
+        baselines.league_average(combined, upcoming).iloc[0]
+        == baselines.league_average(history, upcoming).iloc[0]
+    )
