@@ -280,3 +280,16 @@ reports/              data report, market research and figures
 - **Standard errors treat games as independent**, which is an approximation.
 - **The data comes from one source.** Labels were checked against that source's own
   play-by-play for 300 random games and all matched, but not against another provider.
+
+## Data and license
+
+- **Code:** released under the [MIT License](LICENSE). The license covers this
+  repository's code, not MLB's data.
+- **Data:** comes from MLB's Stats API. Raw data is not redistributed here; the
+  pipeline downloads it from MLB.
+- **MLB's terms:** check the current terms before relying on this data or sharing
+  anything derived from it. Every API response points to
+  [this copyright notice](http://gdx.mlb.com/components/copyright.txt), and MLB also
+  has a general [Terms of Use](https://www.mlb.com/tou) page. Neither has been
+  reviewed for this project, so nothing here says what they allow.
+- **Purpose:** this is a research project, not betting advice.
