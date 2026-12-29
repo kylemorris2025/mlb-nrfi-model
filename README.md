@@ -64,6 +64,15 @@ quoted in this README. After the pipeline has run, this rebuilds it:
 python -m nrfi.checks
 ```
 
+![Dot chart of the share of games with no first-inning run in each season from 2018 to 2026, with 95% intervals and a dashed line at the overall rate. The lowest season is 2019 and the highest is 2024.](reports/figures/nrfi_rate_by_season.png)
+
+The vertical axis does not start at zero, so the differences look larger than they
+are. The numbers are in the data report. To redraw the chart:
+
+```bash
+python -m nrfi.plots
+```
+
 ### Source: MLB Stats API
 
 Everything comes from `statsapi.mlb.com`, which is free and needs no key. It is
@@ -253,6 +262,7 @@ src/nrfi/
   pipeline.py         pulls, checks and saves the data (uses mlb_api, tables, validate)
   dataset.py          loads the data for modeling, including the half-inning table
   checks.py           rebuilds the figures quoted in this README
+  plots.py            draws the charts in this README
   metrics.py          log loss, Brier score and paired comparisons
   split.py            walk-forward evaluation (not written yet)
   baselines.py        league average and starting pitchers (not written yet)
