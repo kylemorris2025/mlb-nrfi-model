@@ -57,6 +57,13 @@ python -m nrfi.pipeline
 The first run downloads about 20,000 small files. Each response is cached and
 never requested again, so later runs work offline.
 
+[The claims report](reports/claims.md) holds the calculations behind other figures
+quoted in this README. After the pipeline has run, this rebuilds it:
+
+```bash
+python -m nrfi.checks
+```
+
 ### Source: MLB Stats API
 
 Everything comes from `statsapi.mlb.com`, which is free and needs no key. It is
@@ -67,7 +74,7 @@ data is not redistributed here.
 | --- | --- |
 | `schedule` | dates, parks, runs by inning, starting lineups, weather |
 | `game/{id}/boxscore` | actual starting pitchers, and each player's line per game |
-| `game/{id}/playByPlay` | play times, for suspended games only |
+| `game/{id}/playByPlay` | play times for suspended games, and the label audit |
 
 ### Tables
 
@@ -98,7 +105,7 @@ Written to `data/processed/` and linked by `game_pk`.
   `observed_*` as a reminder. Under a closed roof the temperature is sometimes the
   outdoor one, so it should not be used for games whose condition is "Roof Closed"
   or "Dome". Two indoor readings of 0°F were placeholders and are treated as
-  missing.
+  missing ([list](reports/claims.md#temperatures-of-zero)).
 - **`primary_position` is a player's usual position**, not where they played that
   day.
 - **Season totals leak.** The API's season statistics include games played after
@@ -121,7 +128,8 @@ Missing values are counted in the report and never filled in.
 
 Five of the 20,335 games are dropped, leaving 20,330: two with no label, and three
 whose first inning was suspended partway. Those three resumed 15 hours to 142 days
-later, so they were not played under the conditions known before first pitch.
+later, so they were not played under the conditions known before first pitch. All
+five are listed in [the claims report](reports/claims.md#games-left-out).
 
 ### Half-inning table
 
@@ -244,6 +252,7 @@ They use small made-up games, so they need neither the dataset nor the network.
 src/nrfi/
   pipeline.py         pulls, checks and saves the data (uses mlb_api, tables, validate)
   dataset.py          loads the data for modeling, including the half-inning table
+  checks.py           rebuilds the figures quoted in this README
   metrics.py          log loss, Brier score and paired comparisons
   split.py            walk-forward evaluation (not written yet)
   baselines.py        league average and starting pitchers (not written yet)
@@ -255,7 +264,7 @@ src/nrfi/
 tests/                pytest tests
 data/                 cached responses and rebuilt tables, not in git
 predictions/          live prediction log and its rules
-reports/              data report, market research and figures
+reports/              data report, claims, market research and figures
 ```
 
 ## Limitations
@@ -266,11 +275,14 @@ reports/              data report, market research and figures
 - **2020 was a short season**, with 898 games instead of about 2,430. It is used only
   as history, and early forecasts for 2021 have less recent data behind them.
 - **The NRFI rate drifts.** By season it ranged from 47.3% in 2019 to 53.3% in 2024,
-  more than chance alone would explain (chi-square test, p = 0.007). A forecast based
-  on past seasons can be off by a few points before any modeling error.
+  more than chance alone would explain (chi-square test, p = 0.007;
+  [details](reports/claims.md#season-rates)). A forecast based on past seasons can be
+  off by a few points before any modeling error.
 - **There is little data per pitcher.** In each full season from 2018 to 2024,
-  about half of all starters made fewer than 10 starts. Even after 30 starts, a scoreless-inning rate near 70% has a
-  standard error of about 8 points.
+  about half of all starters made fewer than 10 starts
+  ([by season](reports/claims.md#starts-per-pitcher)). Even after 30 starts, a
+  scoreless-inning rate near 70% has a standard error of about 8 points
+  ([formula](reports/claims.md#standard-error-of-a-pitchers-scoreless-rate)).
 - **There are no historical odds for the development seasons.** Free prices were
   found only from October 2025 onward, which means a single regular season, 2026,
   and it is in the lockbox. No free archive of sportsbook odds was found.
@@ -279,7 +291,8 @@ reports/              data report, market research and figures
 - **Weather is not used**, because only observed weather is available for past games.
 - **Standard errors treat games as independent**, which is an approximation.
 - **The data comes from one source.** Labels were checked against that source's own
-  play-by-play for 300 random games and all matched, but not against another provider.
+  play-by-play for 300 random games and all matched
+  ([audit](reports/claims.md#label-audit)), but not against another provider.
 
 ## Data and license
 

@@ -140,6 +140,15 @@ def fetch_play_times(season: int, game_pk: int) -> dict:
     )
 
 
+def fetch_play_scores(season: int, game_pk: int) -> dict:
+    """Return the inning, half and running score after every play in a game."""
+    return fetch_json(
+        f"game/{game_pk}/playByPlay",
+        {"fields": "allPlays,about,inning,halfInning,result,awayScore,homeScore"},
+        config.RAW_DIR / "play_scores" / str(season) / f"{game_pk}.json.gz",
+    )
+
+
 def fetch_boxscores(season: int, game_pks: list[int]) -> dict[int, dict]:
     """Return box scores keyed by game id, downloading missing ones in parallel."""
     with ThreadPoolExecutor(MAX_WORKERS) as pool:
