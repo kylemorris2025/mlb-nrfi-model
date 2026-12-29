@@ -1,0 +1,2 @@
+# Tools for development only. The project runs without them.
+ruff==0.17.8

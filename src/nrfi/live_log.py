@@ -165,7 +165,8 @@ def content_problems(content: bytes, now: datetime | None = None) -> list[str]:
         if len(cells) != len(COLUMNS):
             problems.append(f"row {number}: {len(cells)} fields, not {len(COLUMNS)}")
             continue
-        values, found = _row_problems(dict(zip(COLUMNS, cells)), now)
+        row = dict(zip(COLUMNS, cells, strict=False))  # Lengths checked above.
+        values, found = _row_problems(row, now)
         problems += [f"row {number}: {problem}" for problem in found]
 
         made = values.get("prediction_timestamp_utc")

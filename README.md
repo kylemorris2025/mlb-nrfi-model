@@ -41,8 +41,11 @@ Every feature must be knowable before first pitch. Statistics may use only games
 from **earlier calendar dates**. This is stricter than necessary for the second
 game of a doubleheader, but simple to state and to test.
 
-See [No leakage in evaluation](#no-leakage-in-evaluation) for the automated test.
-Features will get their own test in step 4.
+Two automated tests guard this rule. `tests/test_split.py` checks what the forecaster
+is allowed to see ([details](#no-leakage-in-evaluation)). `tests/test_feature_policy.py`
+checks that observed weather and outcome columns are rejected as features
+([details](#feature-policy)). Neither can tell whether a feature was calculated from
+the wrong dates, so each feature will need its own check when it is written.
 
 ## Data
 
@@ -252,8 +255,15 @@ pip install -e .
 pytest
 ```
 
-GitHub runs the same tests on Python 3.12 and 3.13 for every push and pull request.
-They use small made-up games, so they need neither the dataset nor the network.
+The tests use small made-up games, so they need neither the dataset nor the network.
+To check the code style as well:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+```
+
+GitHub runs both on Python 3.12 and 3.13 for every push and pull request.
 
 ## Layout
 

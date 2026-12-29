@@ -17,3 +17,10 @@ where = ["src"]
 testpaths = ["tests"]
 addopts = "--strict-markers -rs"
 pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

@@ -65,11 +65,15 @@ def make_game():
             ]
             box["teams"][side] = {
                 "players": {
-                    f"ID{base}": _player(base, pitching={"gamesStarted": 1, "outs": 15}),
+                    f"ID{base}": _player(
+                        base, pitching={"gamesStarted": 1, "outs": 15}
+                    ),
                     f"ID{base + 50}": _player(
                         base + 50, pitching={"gamesStarted": 0, "outs": 12}
                     ),
-                    f"ID{base + 1}": _player(base + 1, batting={"atBats": 4, "hits": 2}),
+                    f"ID{base + 1}": _player(
+                        base + 1, batting={"atBats": 4, "hits": 2}
+                    ),
                 }
             }
         entry.update(copy.deepcopy(overrides))

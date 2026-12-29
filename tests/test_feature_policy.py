@@ -42,7 +42,8 @@ def test_all_weather_columns_carry_the_prefix(make_game):
         weather={"temp": "61", "condition": "Drizzle-X", "wind": "9 mph, X"}
     )
     row = tables.build_tables([entry], {1: box})["games"].iloc[0]
-    holding = {name for name, value in row.items() if value in (61, "Drizzle-X", "9 mph, X")}
+    weather = (61, "Drizzle-X", "9 mph, X")
+    holding = {name for name, value in row.items() if value in weather}
     assert len(holding) == 3
     assert all(name.startswith(dataset.OBSERVED_PREFIX) for name in holding)
 

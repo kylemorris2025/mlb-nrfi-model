@@ -199,7 +199,14 @@ def test_unchanged_and_appended_logs_pass(repo):
         _log({"game_pk": "900002"}, {}),
         _log({}, {"game_pk": "900003"}, {"game_pk": "900002"}),
     ],
-    ids=["edited", "reformatted", "last deleted", "first deleted", "reordered", "inserted"],
+    ids=[
+        "edited",
+        "reformatted",
+        "last deleted",
+        "first deleted",
+        "reordered",
+        "inserted",
+    ],
 )
 @pytest.mark.parametrize("committed", [False, True])
 def test_changing_existing_rows_is_rejected(repo, tampered, committed):

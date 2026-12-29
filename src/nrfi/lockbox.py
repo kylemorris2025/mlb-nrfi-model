@@ -1,9 +1,9 @@
 """Score one predictor on the lockbox seasons, once.
 
 Usage:
-    python -m nrfi.lockbox my_module:my_predictor
-    python -m nrfi.lockbox my_module:my_predictor --baseline nrfi.baselines:league_average
-    python -m nrfi.lockbox my_module:my_predictor --force
+    python -m nrfi.lockbox my_module:my_model
+    python -m nrfi.lockbox my_module:my_model --baseline nrfi.baselines:league_average
+    python -m nrfi.lockbox my_module:my_model --force
 
 Predictors are named ``module:function`` and follow ``split.Predictor``.
 

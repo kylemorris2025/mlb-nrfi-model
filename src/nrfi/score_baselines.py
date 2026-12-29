@@ -36,7 +36,10 @@ def main() -> int:
     mean, error = metrics.paired_log_loss_difference(
         paired["nrfi"], paired["probability_starters"], paired["probability_league"]
     )
-    print(f"\nLog loss, starters minus league: {mean:+.5f} (standard error {error:.5f})")
+    print(
+        f"\nLog loss, starters minus league: {mean:+.5f} "
+        f"(standard error {error:.5f})"
+    )
     print("Negative favors the starters baseline.")
     return 0
 

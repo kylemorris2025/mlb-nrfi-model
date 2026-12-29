@@ -176,7 +176,14 @@ def test_damaged_log_is_not_treated_as_empty(log, content):
 
 
 @pytest.mark.parametrize(
-    "name", ["", "nrfi.baselines", "nrfi.baselines:absent", "absent:f", "nrfi.config:SEASONS"]
+    "name",
+    [
+        "",
+        "nrfi.baselines",
+        "nrfi.baselines:absent",
+        "absent:f",
+        "nrfi.config:SEASONS",
+    ],
 )
 def test_bad_predictor_name_is_refused(name):
     with pytest.raises(lockbox.LockboxError):

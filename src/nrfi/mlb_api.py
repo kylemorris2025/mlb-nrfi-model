@@ -153,4 +153,4 @@ def fetch_boxscores(season: int, game_pks: list[int]) -> dict[int, dict]:
     """Return box scores keyed by game id, downloading missing ones in parallel."""
     with ThreadPoolExecutor(MAX_WORKERS) as pool:
         boxes = pool.map(lambda pk: fetch_boxscore(season, pk), game_pks)
-        return dict(zip(game_pks, boxes))
+        return dict(zip(game_pks, boxes, strict=False))
