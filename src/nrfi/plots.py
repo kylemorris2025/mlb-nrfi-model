@@ -4,7 +4,7 @@ Usage:
     python -m nrfi.plots
 
 Needs the dataset (``python -m nrfi.pipeline``). The charts describe the data. They
-show no forecasts, because there are none yet.
+show no forecasts.
 """
 
 from pathlib import Path

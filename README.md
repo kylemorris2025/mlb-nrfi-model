@@ -8,26 +8,50 @@ The goal is to find out whether such forecasts can beat simple guesses and real 
 A game with no run in the first inning is called NRFI. Forecasts use only information
 available before first pitch.
 
-**Status: in progress.** The data, scoring and safeguards are built. The baselines
-and model are not written yet, so there are no results. Sections marked _TODO_ are
+**Status: in progress.** The data, the walk-forward evaluation and two baselines are
+done and scored. The model itself is not written yet. Sections marked _TODO_ are
 unwritten.
 
 | Step | State |
 | --- | --- |
 | 1. Repository setup | Done |
 | 2. Data pipeline and validation | Done |
-| 3. Baselines | Scoring and leakage tests done; evaluation loop and baselines not written |
+| 3. Baselines | Done: league average and starting pitchers, scored on 2021 to 2024 |
 | 4. Features | Feature policy and half-inning table done; no features written |
 | 5. Model | Not started |
-| 6. Walk-forward backtest | Seasons and lockbox set up; not run |
+| 6. Walk-forward backtest | Evaluation loop done and used for the baselines; model not run |
 | 7. Market comparison after fees | Market research done; comparison not started |
 | 8. Live tracking | Log format and validator done; no predictions made |
 
 ## Results
 
-_TODO after step 6: log loss and Brier score by season against both baselines,
-plus a calibration plot. If there is no edge after fees, this section will say so
-and explain why._
+**So far, knowing the starting pitchers barely helps.** Two baselines were scored on
+the 9,714 games of 2021 to 2024, each forecast using only earlier games. Log loss,
+where lower is better:
+
+| Season | Games | NRFI rate | League average | Starting pitchers |
+| --- | ---: | ---: | ---: | ---: |
+| 2021 | 2,428 | 49.6% | 0.6934 | 0.6932 |
+| 2022 | 2,430 | 51.8% | 0.6932 | 0.6919 |
+| 2023 | 2,430 | 49.8% | 0.6937 | 0.6939 |
+| 2024 | 2,426 | 53.3% | 0.6918 | 0.6920 |
+| **All** | **9,714** | **51.1%** | **0.6931** | **0.6928** |
+
+- **The gain is not established.** The pitchers baseline is better by 0.00030 per game,
+  with a standard error of 0.00018. That is 1.7 standard errors, short of the
+  [two this project asks for](#scoring), and it was worse in two of the four seasons.
+- **Both are close to a coin flip.** Always forecasting 50% scores 0.6931. Brier scores
+  are 0.2500 for the league average and 0.2498 for the pitchers.
+- **The lockbox seasons, 2025 and 2026, have not been scored.**
+
+After the data is built, this prints the scores:
+
+```bash
+python -m nrfi.score_baselines
+```
+
+_TODO after step 6: the model's scores against both baselines, plus a calibration
+plot. If there is no edge after fees, this section will say so and explain why._
 
 ## Problem definition
 
@@ -208,15 +232,32 @@ overall NRFI rates are in the data report, which was made before this rule.
 
 ### No leakage in evaluation
 
-_The evaluation loop itself is not written yet. This is the rule it must follow._
-
 Forecasts are made one date at a time. The forecaster receives only games
 completed before that date, and the upcoming games arrive without outcome
 columns. `tests/test_split.py` checks this with a stand-in forecaster that inspects
 everything it is given. It also confirms that the checks reject functions that
 leak same-day games, suspended games, the rest of the season, or the label.
 
-_TODO: baseline definitions and results._
+### Baselines
+
+- **League average:** the NRFI rate over the past 365 days, the same for every game.
+  The rate drifts between seasons, so older games mislead. A year always holds about
+  one full season, enough to keep the rate's standard error near 1 point.
+- **Starting pitchers:** each starter's past rate of scoreless first innings, pulled
+  toward the league's, then the two starters' rates multiplied. This assumes the two
+  halves of the inning are independent.
+
+How hard to pull is estimated, not guessed. A beta-binomial fit to 2018 to 2020, which
+are never scored, gives the league rate the weight of 438 starts, with a 95% interval
+from 134 to at least 5,000, the largest value tried. A pitcher with 30 starts is
+therefore judged 6% on his own record: first-inning results differ between pitchers
+little more than luck alone would produce.
+
+```bash
+python -m nrfi.shrinkage
+```
+
+The 365-day window was chosen by that reasoning, not by comparing scores.
 
 _TODO in steps 4 to 6: features, model choice, and walk-forward validation by
 season (never random splits)._
@@ -274,8 +315,9 @@ src/nrfi/
   checks.py           rebuilds the figures quoted in this README
   plots.py            draws the charts in this README
   metrics.py          log loss, Brier score and paired comparisons
-  split.py            walk-forward evaluation (not written yet)
-  baselines.py        league average and starting pitchers (not written yet)
+  split.py            walk-forward evaluation
+  baselines.py        league average and starting pitchers
+  shrinkage.py        estimates how far to pull pitchers toward the league
   score_baselines.py  scores the baselines on the development seasons
   lockbox.py          scores the lockbox seasons once
   feature_policy.py   rejects forbidden feature columns
